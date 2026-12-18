@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profilim - Kampüs Radar</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #2563eb 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      color: #0f172a;
+    }
+    .profil-kart {
+      background: #ffffff;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.3);
+      text-align: center;
+    }
+    .avatar {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: #eff6ff;
+      border: 3px solid #2563eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      margin: 0 auto 14px auto;
+    }
+    .bilgi-kutu {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      margin: 14px 0;
+      text-align: left;
+      font-size: 13.5px;
+    }
+    .istatistik {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .istatistik-kutu {
+      background: #eff6ff;
+      border-radius: 12px;
+      padding: 12px;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: transform 0.15s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-ana { background: #2563eb; color: white; }
+    .btn-cikis { background: #ef4444; color: white; }
+  </style>
+</head>
+<body>
+
+  <div class="profil-kart">
+    <div class="avatar">👤</div>
+    <h2 id="p-ad" style="margin: 0;">Kullanıcı</h2>
+    <p id="p-eposta" style="color: #64748b; margin: 4px 0 0 0;">-</p>
+
+    <div class="istatistik">
+      <div class="istatistik-kutu">
+        <div id="p-pin-sayisi" style="font-size: 22px;">0</div>
+        <small>Haritadaki Pin</small>
+      </div>
+      <div class="istatistik-kutu">
+        <div id="p-fav-sayisi" style="font-size: 22px;">0</div>
+        <small>Favori Mekan</small>
+      </div>
+    </div>
+
+    <div class="bilgi-kutu">
+      <b>⭐ Favori Mekanlarım:</b>
+      <ul id="p-fav-liste" style="margin: 8px 0 0 0; padding-left: 18px; color: #334155;"></ul>
+    </div>
+
+    <a href="../index.html" style="text-decoration: none;">
+      <button class="btn btn-ana">🗺️ Haritaya Dön</button>
+    </a>
+    <button id="cikis-btn" class="btn btn-cikis">🚪 Çıkış Yap</button>
+  </div>
+
+  <script>
+  // 1. Giriş yapan kullanıcıyı hafızadan al
+  let aktifYazi = localStorage.getItem("kampus_aktif_kullanici");
+
+  if (aktifYazi == null) {
+    // Giriş yapılmamışsa giriş sayfasına geri gönder
+    window.location.href = "giris-kayit.html";
+  } else {
+    // Yazıyı nesneye çevir ve ekrana yaz
+    let aktif = JSON.parse(aktifYazi);
+    document.getElementById("p-ad").innerText = aktif.ad;
+
+    if (aktif.eposta) {
+      document.getElementById("p-eposta").innerText = aktif.eposta;
+    } else {
+      document.getElementById("p-eposta").innerText = "ogrenci@kampusradar.com";
+    }
+  }
+
+  // 2. Pinleri ve favorileri hafızadan al
+  let pinlerYazi = localStorage.getItem("kampus_pinler");
+  let favorilerYazi = localStorage.getItem("kampus_favoriler");
+
+  let pinler = [];
+  let favoriler = [];
+
+  if (pinlerYazi != null) {
+    pinler = JSON.parse(pinlerYazi);
+  }
+  if (favorilerYazi != null) {
+    favoriler = JSON.parse(favorilerYazi);
+  }
+
+  // Sayıları ekrana yaz
+  document.getElementById("p-pin-sayisi").innerText = pinler.length;
+  document.getElementById("p-fav-sayisi").innerText = favoriler.length;
+
+  // 3. Favori mekanları klasik "for" döngüsü ile listele
+  let favListe = document.getElementById("p-fav-liste");
+  let listeHtml = "";
+
+  for (let i = 0; i < pinler.length; i++) {
+    let suAnkiPin = pinler[i];
+
+    // Bu pinin id'si favoriler listesinde var mı diye bak
+    if (favoriler.includes(suAnkiPin.id)) {
+      listeHtml = listeHtml + "<li>" + suAnkiPin.mekan + " (" + suAnkiPin.fiyat + " TL)</li>";
+    }
+  }
+
+  // Eğer hiç favori bulunamadıysa mesaj yaz
+  if (listeHtml == "") {
+    favListe.innerHTML = "<li>Henüz favori mekan eklemediniz.</li>";
+  } else {
+    favListe.innerHTML = listeHtml;
+  }
+
+  // 4. Çıkış yapma butonu
+  let cikisBtn = document.getElementById("cikis-btn");
+  cikisBtn.onclick = function () {
+    localStorage.removeItem("kampus_aktif_kullanici");
+    window.location.href = "index.html";
+  };
+</script>
+</body>
+</html>

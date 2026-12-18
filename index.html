@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kampüs Radar</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-size: 13px;
+      margin: 0;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Üst Menü (Header) */
+.site-header {
+      position: relative;
+      z-index: 2000;
+      background: linear-gradient(135deg, #152a63 0%, #1e3a8a 55%, #2563eb 100%);
+      padding: 14px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    #logo-btn {
+      background-color: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(6px);
+      color: #ffffff;
+      padding: 11px 22px;
+      font-size: 15px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 12px;
+      letter-spacing: 0.4px;
+    }
+
+    .giris-btn {
+      background-color: #ffffff;
+      color: #0f172a;
+      padding: 11px 20px;
+      font-size: 13.5px;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+    }
+
+    /* Bildirimler ve Favoriler açılır kutucukları */
+    .dropdown-kapsayici {
+      position: relative;
+    }
+
+    .dropdown-kutu {
+      display: none;
+      position: absolute;
+      top: 48px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 270px;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+      z-index: 2500;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .dropdown-kutu h4 {
+      margin: 0 0 8px 0;
+      font-size: 13px;
+      color: #0f172a;
+      border-bottom: 1px dashed #cbd5e1;
+      padding-bottom: 6px;
+    }
+
+    .dropdown-liste {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .dropdown-liste li {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+
+    .dropdown-liste li:hover {
+      background-color: #f1f5f9;
+    }
+
+
+
+    #logo-btn {
+      background-color: #0f172a;
+      color: white;
+      padding: 12px 24px;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      letter-spacing: 0.4px;
+    }
+
+    .arama-alani {
+      position: relative;
+      flex: 1;
+      max-width: 420px;
+    }
+
+    #arama-kutusu {
+      width: 100%;
+      background-color: #f8fafc;
+      padding: 12px 18px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    #arama-kutusu:focus {
+      border-color: #2563eb;
+      background-color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    #arama-sonuclari {
+      display: none;
+      position: absolute;
+      top: 52px;
+      left: 0;
+      width: 100%;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      list-style: none;
+      padding: 6px;
+      margin: 0;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+      z-index: 3000;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .giris-btn {
+      background-color: #ffffff;
+      color: #0f172a;
+      padding: 11px 20px;
+      font-size: 13.5px;
+      font-weight: 700;
+      border: 1.5px solid #0f172a;
+      border-radius: 12px;
+    }
+
+    /* Harita ve Yüzen Panellerin Olduğu Ana Alan */
+    .ana-yapi {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    #harita {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* Ortak Modern Kart Stili (Hafif Cam Efekti) */
+    .kart-kutu {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-radius: 16px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+      transition: all 0.25s ease;
+    }
+
+    /* Sol Panel: Sabit Sol Üst */
+    #sol-panel-kutu {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      z-index: 1000;
+      width: 280px;
+      padding: 18px;
+    }
+
+    /* Orta Üst Bar: Sabit Tam Orta (ASLA KAYMAZ) */
+    .orta-ust-bar {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none; /* Boşluklardan harita kaydırılabilsin */
+    }
+    .orta-ust-bar > * {
+      pointer-events: auto;
+    }
+
+    .ust-buton-grup {
+      display: flex;
+      gap: 10px;
+    }
+
+    .pill-btn {
+      background-color: rgba(255, 255, 255, 0.96);
+      padding: 10px 22px;
+      font-size: 13.5px;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.10);
+    }
+
+    #durum-mesaji {
+      display: none;
+      margin: 0;
+      background-color: rgba(255, 255, 255, 0.96);
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 12.5px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.10);
+    }
+
+    /* Sağ Detay Kartı: Sabit Sağ Üst */
+    #sag-detay-kutu {
+      display: none;
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      z-index: 1000;
+      width: 310px;
+      padding: 20px;
+      border: 2px solid #22c55e;
+    }
+
+   /* Kategori Grid: 2 sütunlu, düzenli yapı */
+    .kategori-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Görselli Kategori Butonları */
+    .kategori-btn {
+      position: relative;
+      height: 54px;
+      padding: 0; /* Kenarlarda boşluk kalmaması için */
+      color: #ffffff;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 12.5px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+      background-color: #cbd5e1; /* Resim yüklenmezse gri zemin */
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat; /* Görselin kenarlarda tekrar etmesini önler */
+      background-clip: padding-box; /* Köşelerdeki beyaz sızmayı engeller */
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .kategori-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.22);
+    }
+
+    /* Seçili (Aktif) Kategori Vurgusu */
+    .kategori-aktif {
+      border-color: #2563eb !important;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.45) !important;
+      transform: scale(1.03);
+    }
+    .kategori-btn:hover::before {
+      background: rgba(15, 23, 42, 0.25);
+    }
+
+    /* Seçili (Aktif) Kategori Vurgusu */
+    .kategori-aktif {
+      border-color: #2563eb !important;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.45) !important;
+      transform: scale(1.03);
+    }
+    .kategori-aktif::before {
+      background: rgba(37, 99, 235, 0.45) !important;
+    }
+
+    /* Alt Bilgi */
+    .site-footer {
+      position: relative;
+      z-index: 2000;
+      background-color: #ffffff;
+      padding: 8px 16px;
+      border-top: 1px solid #e2e8f0;
+      text-align: center;
+      color: #64748b;
+      font-size: 12px;
+    }
+    /* SweetAlert açıldığında haritanın çökmesini engeller */
+      body.swal2-height-auto {
+      height: 100vh !important;
+    } 
+
+    
+  </style>
+</head>
+
+<body>
+
+  <!-- Üst Menü -->
+<header class="site-header">
+    <!-- Sol: Logo -->
+    <button id="logo-btn" class="btn-modern">📍 KAMPÜS RADAR</button>
+
+    <!-- Orta: Arama -->
+    <div class="arama-alani">
+      <input type="text" id="arama-kutusu" placeholder="Mekan, kampanya veya kategori ara... 🔍">
+      <ul id="arama-sonuclari"></ul>
+    </div>
+
+    <!-- Sağ: Giriş Yap veya Profil Butonu -->
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <a href="giris-kayit.html" style="text-decoration: none;">
+        <button class="giris-btn btn-modern">👤 Giriş Yap / Kayıt Ol</button>
+      </a>
+
+      <!-- Giriş yapıldığında en sağda görünecek Profil butonu -->
+      <a id="profil-link" href="profil.html" style="display: none; text-decoration: none;">
+        <button id="profil-btn" class="btn-modern" style="
+          background-color: rgba(255, 255, 255, 0.2);
+          color: white;
+          border: 1px solid rgba(255, 255, 255, 0.4);
+          padding: 10px 16px;
+          border-radius: 12px;
+          font-weight: 700;
+          font-size: 13px;
+        ">👤 Profilim</button>
+      </a>
+    </div>
+  </header>
+
+  <!-- Harita ve Yüzen Paneller -->
+  <main class="ana-yapi">
+    <div id="harita"></div>
+
+    <!-- 1. SOL PANEL -->
+    <div id="sol-panel-kutu" class="kart-kutu">
+      <div style="display: flex; justify-content: flex-end; margin-bottom: 4px;">
+        <button id="panel-ok-btn" class="btn-modern" title="Paneli Gizle / Göster" style="
+          background-color: #0f172a;
+          color: white;
+          border: none;
+          border-radius: 8px;
+          padding: 4px 9px;
+          font-weight: bold;
+        ">◀</button>
+      </div>
+
+      <div id="sol-panel-icerik">
+        <h2 style="text-align: center; margin: 0 0 12px 0; font-size: 18px;">Bütçe Filtresi</h2>
+
+        <input type="range" id="butce-slider" min="100" max="1000" value="500" style="width: 100%; accent-color: #2563eb; cursor: pointer;">
+        <div style="display: flex; justify-content: space-between; margin-top: 6px; font-weight: 700; font-size: 12px; color: #475569;">
+          <span>100TL</span>
+          <span id="butce-deger" style="color: #2563eb; font-size: 14px;">500TL</span>
+          <span>1000TL</span>
+        </div>
+
+        <hr style="border: none; border-top: 1px dashed #cbd5e1; margin: 16px 0;">
+
+        <h3 style="text-align: center; margin: 0 0 10px 0; font-size: 15px;">Kategoriler</h3>
+        <div class="kategori-grid">
+          <button class="kategori-btn" style="background-image: url('https://images.unsplash.com/photo-1598103442097-8b74394b95c6?w=300&q=80');">
+            <span>Tavuk</span>
+          </button>
+          <button class="kategori-btn" style="background-image: url('https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=300&q=80');">
+            <span>Pizza</span>
+          </button>
+          <button class="kategori-btn" style="background-image: url('https://images.unsplash.com/photo-1551024601-bec78aea704b?w=300&q=80');">
+            <span>Tatlı</span>
+          </button>
+          <button class="kategori-btn" style="background-image: url('https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=300&q=80');">
+            <span>Burger</span>
+          </button>
+          <button class="kategori-btn" style="background-image: url('https://images.unsplash.com/photo-1699728088614-7d1d4277414b?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D');">
+            <span>Döner</span>
+          </button>
+          <button class="kategori-btn" style="background-image: url('https://images.unsplash.com/photo-1653982960203-c8361d7bed96?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D');">
+            <span>Pide</span>
+          </button>
+          <button class="kategori-btn" style="background-image: url('https://images.unsplash.com/photo-1529042410759-befb1204b468?w=300&q=80');">
+            <span>Köfte</span>
+          </button>
+          <button class="kategori-btn" style="background-image: url('https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=300&q=80');">
+            <span>Tost & Sandviç</span>
+          </button>
+        </div>
+
+        <hr style="border: none; border-top: 1px dashed #cbd5e1; margin: 16px 0;">
+
+      </div>
+    </div>
+
+    <!-- 2. ORTA ÜST: Her zaman tam ortada sabit -->
+    <div class="orta-ust-bar">
+      <div class="ust-buton-grup">
+        <!-- Bildirimler + Açılır Kutusu -->
+        <div class="dropdown-kapsayici">
+          <button id="bildirim-btn" class="pill-btn btn-modern">🔔 Bildirimler</button>
+          <div id="bildirim-kutu" class="dropdown-kutu">
+            <h4>🔔 Son Bildirimler</h4>
+            <ul id="bildirim-liste" class="dropdown-liste"></ul>
+          </div>
+        </div>
+
+        <!-- Favoriler + Açılır Kutusu -->
+        <div class="dropdown-kapsayici">
+          <button id="favori-btn" class="pill-btn btn-modern">⭐ Favoriler</button>
+          <div id="favori-kutu" class="dropdown-kutu">
+            <h4>⭐ Favori Mekanlarım</h4>
+            <ul id="favori-liste" class="dropdown-liste"></ul>
+          </div>
+        </div>
+      </div>
+      <p id="durum-mesaji"></p>
+    </div>
+
+    <!-- 3. SAĞ PANEL: Seçili Pin Detay Kartı -->
+    <div id="sag-detay-kutu" class="kart-kutu">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <button id="pin-favori-btn" class="btn-modern" style="background-color: white; border: 1.5px solid #f59e0b; border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: 12px;">
+          ☆ Favorilere Ekle
+        </button>
+        <button id="sag-kapat-btn" class="btn-modern" style="background-color: #f1f5f9; color: #0f172a; border: none; border-radius: 8px; padding: 5px 10px; font-weight: 700;">
+          ✕
+        </button>
+      </div>
+
+      <h2 id="detay-mekan-adi" style="margin: 0; text-align: center; font-size: 19px;">Mekan Adı</h2>
+      <p style="margin: 4px 0 0 0; text-align: center; color: #64748b; font-size: 13px;">
+        <b id="detay-kategori">Kategori</b> • <b id="detay-fiyat" style="color: #16a34a;">0 TL</b>
+      </p>
+
+      <hr style="border: none; border-top: 1px dashed #cbd5e1; margin: 14px 0;">
+
+      <p style="margin: 0 0 6px 0;"><b>➔ Kampanya:</b> <span id="detay-kampanya">Kampanya detayı</span></p>
+      <p style="margin: 0; color: #64748b; font-size: 12px;">Eklenme Tarihi: <span id="detay-tarih">-</span></p>
+
+      <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 14px 0;">
+      <a id="yol-tarifi-link" href="#" target="_blank" style="text-decoration: none; display: block; margin-bottom: 8px;">
+        <button type="button" class="btn-modern" style="width: 100%; background-color: #2563eb; color: white; border: none; border-radius: 10px; padding: 10px; font-weight: 700;">
+          🗺️ Yol Tarifi Al (Google Haritalar)
+        </button>
+      </a>
+      <button id="pin-sil-btn" class="btn-modern" style="width: 100%; background-color: #ef4444; color: white; border: none; border-radius: 10px; padding: 10px; font-weight: 700;">
+        🗑️ Bu Pini Haritadan Sil
+      </button>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    &copy; 2026 Kampüs Radar - Tüm Hakları Saklıdır.
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="js/veri.js"></script>
+  <script src="js/harita.js"></script>
+  <script src="js/giris.js"></script>
+</body>
+</html>
